@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>داشبورد بودجه SKU ها (Excel Analytics)</title>
+
+  <!-- Vazir Font -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazir-font@v30.1.0/dist/font-face.css">
+
+  <!-- SheetJS (XLSX) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.19.3/dist/xlsx.full.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg1:#f7f6f3;
+      --bg2:#eef2f7;
+      --card: rgba(255,255,255,.55);
+      --card2: rgba(255,255,255,.72);
+      --stroke: rgba(60,42,26,.16);
+      --shadow1: 0 20px 60px rgba(17,24,39,.12);
+      --shadow2: 0 10px 30px rgba(17,24,39,.10);
+      --shadowNeu: 14px 14px 30px rgba(17,24,39,.10), -14px -14px 30px rgba(255,255,255,.85);
+      --brown:#3b2a1a;
+      --brown2:#5a3b22;
+      --muted:#6b7280;
+      --ok:#0f766e;
+      --warn:#b45309;
+      --danger:#b91c1c;
+      --radius: 18px;
+      --radius2: 26px;
+      --gap: 14px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Vazir, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Noto Sans", "Liberation Sans", sans-serif;
+      background:
+        radial-gradient(1200px 700px at 80% 10%, rgba(90,59,34,.13), transparent 60%),
+        radial-gradient(900px 600px at 10% 20%, rgba(15,118,110,.12), transparent 55%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      color:#111827;
+      min-height:100vh;
+    }
+
+    .wrap{
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 18px 40px;
+    }
+
+    header{
+      display:flex;
+      gap: var(--gap);
+      align-items: stretch;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-bottom: var(--gap);
+    }
+
+    .brand{
+      flex: 1 1 520px;
+      padding: 18px 18px;
+      border-radius: var(--radius2);
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow1);
+      position: relative;
+      overflow:hidden;
+    }
+    .brand:before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background: radial-gradient(800px 240px at 70% 0%, rgba(59,42,26,.18), transparent 60%);
+      pointer-events:none;
+    }
+    .brand h1{
+      margin:0 0 6px;
+      font-size: 18px;
+      letter-spacing: -.2px;
+      color: var(--brown);
+    }
+    .brand p{
+      margin:0;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 13px;
+    }
+
+    .actions{
+      flex: 0 1 420px;
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: var(--gap);
+    }
+
+    .card{
+      border-radius: var(--radius2);
+      background: var(--card2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow2);
+      padding: 14px 14px;
+    }
+
+    .row{
+      display:flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn{
+      appearance:none;
+      border: 1px solid rgba(59,42,26,.18);
+      background: rgba(255,255,255,.65);
+      color: var(--brown);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .08s ease, box-shadow .12s ease, background .12s ease;
+      box-shadow: var(--shadowNeu);
+      user-select:none;
+    }
+    .btn:hover{transform: translateY(-1px)}
+    .btn:active{transform: translateY(0px); box-shadow: 8px 8px 18px rgba(17,24,39,.10), -8px -8px 18px rgba(255,255,255,.8)}
+    .btn.secondary{
+      background: rgba(255,255,255,.35);
+      font-weight: 600;
+    }
+    .btn.danger{
+      color: #7f1d1d;
+      border-color: rgba(185,28,28,.18);
+    }
+
+    input[type="file"]{
+      width: 100%;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px dashed rgba(59,42,26,.25);
+      background: rgba(255,255,255,.55);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--gap);
+      margin-top: var(--gap);
+    }
+
+    .kpi{
+      grid-column: span 3;
+      padding: 14px 14px;
+      border-radius: var(--radius2);
+      background: rgba(255,255,255,.60);
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      position: relative;
+      overflow:hidden;
+    }
+    .kpi:before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      background: radial-gradient(500px 140px at 70% 0%, rgba(15,118,110,.14), transparent 60%);
+      pointer-events:none;
+    }
+    .kpi .label{
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .kpi .value{
+      font-size: 18px;
+      font-weight: 800;
+      color:#0b1220;
+      letter-spacing: -.3px;
+    }
+    .kpi .sub{
+      margin-top: 6px;
+      color: rgba(90,59,34,.85);
+      font-size: 12px;
+    }
+
+    .panel{
+      grid-column: span 12;
+      border-radius: var(--radius2);
+      background: rgba(255,255,255,.56);
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow1);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      overflow:hidden;
+    }
+    .panelHead{
+      padding: 14px 14px;
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(59,42,26,.10);
+      background: rgba(255,255,255,.35);
+    }
+    .panelHead h2{
+      margin:0;
+      font-size: 14px;
+      color: var(--brown);
+    }
+    .panelBody{
+      padding: 14px 14px 18px;
+    }
+
+    .filters{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 12px;
+    }
+    .field{
+      grid-column: span 3;
+      display:flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field label{
+      font-size: 12px;
+      color: var(--muted);
+    }
+    select, input[type="text"]{
+      padding: 10px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(59,42,26,.16);
+      background: rgba(255,255,255,.65);
+      outline: none;
+      font-family: inherit;
+    }
+    .hint{
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .charts{
+      display:grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: var(--gap);
+      margin-top: var(--gap);
+    }
+    .chartCard{
+      grid-column: span 6;
+      padding: 14px;
+      border-radius: var(--radius2);
+      background: rgba(255,255,255,.60);
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      min-height: 320px;
+    }
+    .chartCard h3{
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--brown);
+    }
+    canvas{width:100%; height: 260px;}
+
+    .tableWrap{
+      overflow:auto;
+      border-radius: 16px;
+      border: 1px solid rgba(59,42,26,.12);
+      background: rgba(255,255,255,.50);
+    }
+    table{
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+      font-size: 12.5px;
+    }
+    th, td{
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(17,24,39,.07);
+      text-align: right;
+      white-space: nowrap;
+    }
+    th{
+      position: sticky;
+      top: 0;
+      background: rgba(255,255,255,.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 1;
+      color: #3b2a1a;
+      cursor: pointer;
+      user-select:none;
+    }
+    tr:hover td{background: rgba(15,118,110,.06);}
+
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(59,42,26,.16);
+      background: rgba(255,255,255,.55);
+      color: var(--brown);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .footerNote{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .kpi{grid-column: span 6;}
+      .field{grid-column: span 6;}
+      .chartCard{grid-column: span 12;}
+      table{min-width: 760px;}
+    }
+    @media (max-width: 560px){
+      .kpi{grid-column: span 12;}
+      .field{grid-column: span 12;}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>داشبورد بودجه SKU ها — تحلیل فایل Excel</h1>
+        <p>
+          این صفحه، فایل اکسل چندشیتی بودجه را می‌خواند و به‌صورت تعاملی، بودجه و تارگت‌ها را در سطح SKU / محصول / ماه / فصل تحلیل می‌کند.
+          فایل <b>budget.xlsx</b> باید در کنار این فایل HTML باشد.
+        </p>
+      </div>
+
+      <div class="actions">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;">
+            <span class="pill">۱) بارگذاری فایل</span>
+            <button class="btn secondary" id="btnLoadSample">تلاش مجدد بارگذاری budget.xlsx</button>
+          </div>
+          <div style="height:10px"></div>
+          <input id="fileInput" type="file" accept=".xlsx,.xls" />
+          <div style="height:10px"></div>
+          <div class="row">
+            <button class="btn" id="btnReset">ریست فیلترها</button>
+            <button class="btn secondary" id="btnExport">خروجی CSV از داده‌های فیلترشده</button>
+            <button class="btn danger" id="btnClear">پاک کردن داده</button>
+          </div>
+          <div class="footerNote">
+            اگر فایل خودکار لود نشد، از دکمه Browse استفاده کنید.
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="kpi">
+        <div class="label">مبلغ کل (Sum)</div>
+        <div class="value" id="kpiBudget">—</div>
+        <div class="sub" id="kpiBudgetSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">تارگت وزنی / تناژ (kg)</div>
+        <div class="value" id="kpiWeight">—</div>
+        <div class="sub" id="kpiWeightSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">تارگت کارتنی</div>
+        <div class="value" id="kpiCarton">—</div>
+        <div class="sub" id="kpiCartonSub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">پوشش داده</div>
+        <div class="value" id="kpiCoverage">—</div>
+        <div class="sub" id="kpiCoverageSub">—</div>
+      </div>
+
+      <div class="panel">
+        <div class="panelHead">
+          <h2>فیلترها و تنظیمات تحلیل</h2>
+          <div class="row">
+            <span class="pill" id="statusPill">آماده برای بارگذاری فایل</span>
+          </div>
+        </div>
+        <div class="panelBody">
+          <div class="filters">
+            <div class="field">
+              <label>شیت (Sheet)</label>
+              <select id="fSheet" multiple size="4"></select>
+            </div>
+            <div class="field">
+              <label>فصل</label>
+              <select id="fSeason" multiple size="4"></select>
+            </div>
+            <div class="field">
+              <label>ماه</label>
+              <select id="fMonth" multiple size="4"></select>
+            </div>
+            <div class="field">
+              <label>محصول / SKU</label>
+              <select id="fProduct" multiple size="4"></select>
+            </div>
+
+            <div class="field" style="grid-column: span 6;">
+              <label>نوع (Type) / زیرگروه</label>
+              <select id="fType" multiple size="4"></select>
+            </div>
+            <div class="field" style="grid-column: span 6;">
+              <label>جستجوی سریع (در همه ستون‌ها)</label>
+              <input type="text" id="fSearch" placeholder="مثلاً: فروردین، قهوه، 3در1..." />
+              <div class="hint">با تایپ، جدول و نمودارها به‌صورت لحظه‌ای آپدیت می‌شوند.</div>
+            </div>
+          </div>
+
+          <div class="charts">
+            <div class="chartCard">
+              <h3>بودجه به تفکیک محصول (Top 10)</h3>
+              <canvas id="chartProduct"></canvas>
+            </div>
+            <div class="chartCard">
+              <h3>بودجه به تفکیک ماه</h3>
+              <canvas id="chartMonth"></canvas>
+            </div>
+            <div class="chartCard">
+              <h3>سهم بودجه به تفکیک نوع / زیرگروه</h3>
+              <canvas id="chartType"></canvas>
+            </div>
+            <div class="chartCard">
+              <h3>بودجه در برابر تارگت وزنی (نمای کلی)</h3>
+              <canvas id="chartScatter"></canvas>
+            </div>
+          </div>
+
+          <div style="height: 14px"></div>
+
+          <div class="row" style="justify-content:space-between; align-items:flex-end;">
+            <div>
+              <span class="pill">جدول دیتای فیلترشده</span>
+              <div class="hint">برای مرتب‌سازی، روی عنوان ستون کلیک کنید.</div>
+            </div>
+            <div class="hint" id="tableMeta">—</div>
+          </div>
+
+          <div style="height:10px"></div>
+
+          <div class="tableWrap">
+            <table id="dataTable">
+              <thead><tr id="theadRow"></tr></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="footerNote">
+            سیستم سعی می‌کند فایل budget.xlsx را بارگذاری کند. اگر موفق نشد (به دلیل امنیت مرورگر یا نبود فایل)، از دکمه انتخاب فایل استفاده کنید.
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+/** =========================
+ *  Utilities
+ *  ========================= */
+const $ = (q)=>document.querySelector(q);
+const $$ = (q)=>Array.from(document.querySelectorAll(q));
+
+const PERSIAN_MONTHS = [
+  "فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور",
+  "مهر","آبان","آذر","دی","بهمن","اسفند"
+];
+const SEASON_ORDER = ["بهار","تابستان","پاییز","زمستان"];
+
+function fmtNumber(x){
+  if(x === null || x === undefined || x === "" || Number.isNaN(x)) return "—";
+  try{
+    return new Intl.NumberFormat("fa-IR", {maximumFractionDigits: 2}).format(x);
+  }catch{
+    return String(x);
+  }
+}
+
+function toNumber(v){
+  if(v === null || v === undefined) return null;
+  if(typeof v === "number") return Number.isFinite(v) ? v : null;
+  if(typeof v === "string"){
+    const s = v.replace(/[,\s]/g,"").replace(/[٫]/g,".").trim();
+    if(!s) return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
+function normalizeStr(v){
+  if(v === null || v === undefined) return "";
+  return String(v).replace(/\s+/g," ").trim();
+}
+
+function uniq(arr){
+  return Array.from(new Set(arr.filter(v=>v!=="" && v!==null && v!==undefined)));
+}
+
+function sortPersianMonths(arr){
+  const idx = new Map(PERSIAN_MONTHS.map((m,i)=>[m,i]));
+  return arr.slice().sort((a,b)=>(idx.get(a) ?? 999) - (idx.get(b) ?? 999) || a.localeCompare(b,"fa"));
+}
+function sortSeasons(arr){
+  const idx = new Map(SEASON_ORDER.map((m,i)=>[m,i]));
+  return arr.slice().sort((a,b)=>(idx.get(a) ?? 999) - (idx.get(b) ?? 999) || a.localeCompare(b,"fa"));
+}
+
+function setStatus(text, tone="neutral"){
+  const pill = $("#statusPill");
+  pill.textContent = text;
+  pill.style.borderColor = tone==="ok" ? "rgba(15,118,110,.25)" : (tone==="warn" ? "rgba(180,83,9,.25)" : "rgba(59,42,26,.16)");
+  pill.style.color = tone==="ok" ? "rgba(15,118,110,.95)" : (tone==="warn" ? "rgba(180,83,9,.95)" : "var(--brown)");
+}
+
+/** =========================
+ *  State
+ *  ========================= */
+let RAW = [];           // all normalized rows across all sheets (excluding pure-summary sheets)
+let FILTERED = [];      // rows after filters
+let COLS = [];          // table columns for display
+let SORT = {key:null, dir:1}; // 1 asc, -1 desc
+
+// Heuristics for metrics
+const METRIC_KEYS = {
+  budget: ["مبلغ (براساس ق ت)","مبلغ","Budget","Amount"],
+  weight: ["تارگت وزنی KG","تارگت\nوزنی KG","تارگت وزنی","تناژ KG","وزنی","KG"],
+  carton: ["تارگت\nکارتنی","تارگت کارتنی","کارتنی","Carton"]
+};
+
+function pickKey(obj, candidates){
+  for(const c of candidates){
+    if(Object.prototype.hasOwnProperty.call(obj, c)) return c;
+  }
+  // loose matching
+  const keys = Object.keys(obj);
+  for(const c of candidates){
+    const needle = c.replace(/\s+/g," ").trim();
+    const found = keys.find(k=>k.replace(/\s+/g," ").includes(needle));
+    if(found) return found;
+  }
+  return null;
+}
+
+/** =========================
+ *  XLSX Parsing (smart header detection)
+ *  ========================= */
+function detectHeaderRow(rows){
+  let best = {idx: -1, score: -Infinity, headers: []};
+
+  const limit = Math.min(rows.length, 20);
+  for(let i=0;i<limit;i++){
+    const r = rows[i] || [];
+    const cells = r.map(normalizeStr);
+    const nonEmpty = cells.filter(Boolean);
+    const stringy = nonEmpty.filter(v=>isNaN(toNumber(v)));
+    const uniqCount = new Set(nonEmpty).size;
+
+    const score =
+      (stringy.length * 2) +
+      (uniqCount * 0.5) -
+      (nonEmpty.length - stringy.length) * 1.2;
+
+    if(nonEmpty.length >= 4 && score > best.score){
+      best = {idx:i, score, headers: cells};
+    }
+  }
+  return best.idx;
+}
+
+function sheetToRecords(sheetName, sheet){
+  const rows = XLSX.utils.sheet_to_json(sheet, {header:1, raw:true, defval:null});
+  if(!rows || !rows.length) return [];
+
+  const hIdx = detectHeaderRow(rows);
+  if(hIdx < 0) return [];
+
+  const headers = (rows[hIdx] || []).map(h=>normalizeStr(h));
+  const records = [];
+  for(let i=hIdx+1;i<rows.length;i++){
+    const r = rows[i] || [];
+    const nonEmpty = r.map(normalizeStr).filter(Boolean).length;
+    if(nonEmpty === 0) continue;
+
+    const obj = {__sheet: sheetName};
+    let hasAny = false;
+    for(let c=0;c<headers.length;c++){
+      const key = headers[c];
+      if(!key) continue;
+      const v = r[c];
+      if(v !== null && v !== undefined && String(v).trim() !== ""){
+        obj[key] = (typeof v === "string") ? normalizeStr(v) : v;
+        hasAny = true;
+      }
+    }
+    if(hasAny) records.push(obj);
+  }
+  return records;
+}
+
+function workbookToRows(wb){
+  const all = [];
+  wb.SheetNames.forEach(name=>{
+    const sheet = wb.Sheets[name];
+    const recs = sheetToRecords(name, sheet);
+    all.push(...recs);
+  });
+  return all.map(r=>{
+    const rr = {...r};
+    rr.__sheet = normalizeStr(rr.__sheet);
+
+    rr.__season = normalizeStr(rr["فصل"] ?? rr["Season"] ?? "");
+    rr.__month  = normalizeStr(rr["ماه"] ?? rr["Month"] ?? "");
+    rr.__product = normalizeStr(rr["محصول"] ?? rr["SKU"] ?? rr["Product"] ?? "");
+    rr.__type = normalizeStr(rr["نوع"] ?? rr["Type"] ?? rr["زیرگروه"] ?? "");
+
+    for(const k of Object.keys(rr)){
+      if(k.startsWith("__")) continue;
+      const n = toNumber(rr[k]);
+      if(n !== null && (typeof rr[k] === "number" || (typeof rr[k] === "string" && rr[k].match(/[\d]/)))){
+        rr[k] = n;
+      }
+    }
+    return rr;
+  });
+}
+
+/** =========================
+ *  UI: Filters
+ *  ========================= */
+function fillMultiSelect(sel, values, sorter=null){
+  const s = $(sel);
+  const prev = new Set(Array.from(s.selectedOptions).map(o=>o.value));
+  s.innerHTML = "";
+  const sorted = sorter ? sorter(values) : values.slice().sort((a,b)=>String(a).localeCompare(String(b),"fa"));
+  for(const v of sorted){
+    const opt = document.createElement("option");
+    opt.value = v;
+    opt.textContent = v;
+    if(prev.has(v)) opt.selected = true;
+    s.appendChild(opt);
+  }
+}
+
+function getSelected(sel){
+  return Array.from($(sel).selectedOptions).map(o=>o.value);
+}
+
+function applyFilters(){
+  if(!RAW.length){
+    FILTERED = [];
+    renderAll();
+    return;
+  }
+  const sheetSel = getSelected("#fSheet");
+  const seasonSel = getSelected("#fSeason");
+  const monthSel = getSelected("#fMonth");
+  const productSel = getSelected("#fProduct");
+  const typeSel = getSelected("#fType");
+  const q = normalizeStr($("#fSearch").value).toLowerCase();
+
+  FILTERED = RAW.filter(r=>{
+    if(sheetSel.length && !sheetSel.includes(r.__sheet)) return false;
+    if(seasonSel.length && !seasonSel.includes(r.__season)) return false;
+    if(monthSel.length && !monthSel.includes(r.__month)) return false;
+    if(productSel.length && !productSel.includes(r.__product)) return false;
+    if(typeSel.length && !typeSel.includes(r.__type)) return false;
+
+    if(q){
+      const hay = Object.values(r).map(v=>normalizeStr(v).toLowerCase()).join(" | ");
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  renderAll();
+}
+
+function resetFilters(){
+  ["#fSheet","#fSeason","#fMonth","#fProduct","#fType"].forEach(sel=>{
+    const el = $(sel);
+    Array.from(el.options).forEach(o=>o.selected=false);
+  });
+  $("#fSearch").value = "";
+  applyFilters();
+}
+
+/** =========================
+ *  KPIs and Charts
+ *  ========================= */
+let chartProduct=null, chartMonth=null, chartType=null, chartScatter=null;
+
+function destroyCharts(){
+  [chartProduct, chartMonth, chartType, chartScatter].forEach(ch=>{ if(ch) ch.destroy(); });
+  chartProduct=chartMonth=chartType=chartScatter=null;
+}
+
+function sumField(rows, key){
+  if(!key) return 0;
+  let s=0;
+  for(const r of rows){
+    const v = toNumber(r[key]);
+    if(v !== null) s += v;
+  }
+  return s;
+}
+
+function buildKPIs(){
+  const rows = FILTERED.length ? FILTERED : RAW;
+  if(!rows.length){
+    $("#kpiBudget").textContent = "—";
+    $("#kpiWeight").textContent = "—";
+    $("#kpiCarton").textContent = "—";
+    $("#kpiCoverage").textContent = "—";
+    return;
+  }
+
+  const sample = rows[0];
+  const budgetKey = pickKey(sample, METRIC_KEYS.budget) || pickKey(sample, ["مبلغ (براساس ق ت)"]);
+  const weightKey = pickKey(sample, METRIC_KEYS.weight);
+  const cartonKey = pickKey(sample, METRIC_KEYS.carton);
+
+  const totalBudget = sumField(rows, budgetKey);
+  const totalWeight = sumField(rows, weightKey);
+  const totalCarton = sumField(rows, cartonKey);
+
+  const allSheets = uniq(rows.map(r=>r.__sheet)).length;
+  const allProducts = uniq(rows.map(r=>r.__product)).length;
+
+  $("#kpiBudget").textContent = fmtNumber(totalBudget);
+  $("#kpiBudgetSub").textContent = budgetKey ? `ستون: ${budgetKey}` : "یافت نشد";
+
+  $("#kpiWeight").textContent = fmtNumber(totalWeight);
+  $("#kpiWeightSub").textContent = weightKey ? `ستون: ${weightKey}` : "یافت نشد";
+
+  $("#kpiCarton").textContent = fmtNumber(totalCarton);
+  $("#kpiCartonSub").textContent = cartonKey ? `ستون: ${cartonKey}` : "یافت نشد";
+
+  $("#kpiCoverage").textContent = fmtNumber(rows.length);
+  $("#kpiCoverageSub").textContent = `شیت: ${allSheets} | محصول: ${allProducts}`;
+}
+
+function buildCharts(){
+  destroyCharts();
+  const rows = FILTERED.length ? FILTERED : RAW;
+  if(!rows.length) return;
+
+  const keyUnion = new Set();
+  rows.slice(0,40).forEach(r=>Object.keys(r).forEach(k=>keyUnion.add(k)));
+  const unionObj = {};
+  Array.from(keyUnion).forEach(k=>unionObj[k]=1);
+
+  const budgetKey = pickKey(unionObj, METRIC_KEYS.budget);
+  const weightKey = pickKey(unionObj, METRIC_KEYS.weight);
+
+  if(!budgetKey){
+    setStatus("ستون مبلغ/بودجه پیدا نشد.", "warn");
+    return;
+  }
+
+  // Product
+  const productDim = rows.some(r=>r.__product) ? "__product" : "محصول";
+  const productMap = new Map();
+  for(const r of rows){
+    const p = normalizeStr(r[productDim] ?? "");
+    const v = toNumber(r[budgetKey]);
+    if(!p || v===null) continue;
+    productMap.set(p, (productMap.get(p)||0)+v);
+  }
+  const topProducts = Array.from(productMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,10);
+
+  chartProduct = new Chart($("#chartProduct"),{
+    type:"bar",
+    data:{
+      labels: topProducts.map(x=>x[0]),
+      datasets:[{label: budgetKey, data: topProducts.map(x=>x[1]), backgroundColor:'rgba(15,118,110,0.7)'}]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:(ctx)=>`${fmtNumber(ctx.raw)}`}}},
+      scales:{x:{ticks:{maxRotation:0, autoSkip:true}}, y:{ticks:{callback:(v)=>fmtNumber(v)}}}
+    }
+  });
+
+  // Month
+  const monthDim = rows.some(r=>r.__month) ? "__month" : "ماه";
+  const monthMap = new Map();
+  for(const r of rows){
+    const m = normalizeStr(r[monthDim] ?? "");
+    const v = toNumber(r[budgetKey]);
+    if(!m || v===null) continue;
+    monthMap.set(m, (monthMap.get(m)||0)+v);
+  }
+  const months = sortPersianMonths(Array.from(monthMap.keys()));
+  chartMonth = new Chart($("#chartMonth"),{
+    type:"bar",
+    data:{
+      labels: months,
+      datasets:[{label: budgetKey, data: months.map(m=>monthMap.get(m)), backgroundColor:'rgba(90,59,34,0.7)'}]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:(ctx)=>`${fmtNumber(ctx.raw)}`}}},
+      scales:{x:{ticks:{maxRotation:0}}, y:{ticks:{callback:(v)=>fmtNumber(v)}}}
+    }
+  });
+
+  // Type
+  const typeDim = rows.some(r=>r.__type) ? "__type" : "نوع";
+  const typeMap = new Map();
+  for(const r of rows){
+    const t = normalizeStr(r[typeDim] ?? "");
+    const v = toNumber(r[budgetKey]);
+    if(!t || v===null) continue;
+    typeMap.set(t, (typeMap.get(t)||0)+v);
+  }
+  const types = Array.from(typeMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  chartType = new Chart($("#chartType"),{
+    type:"doughnut",
+    data:{
+      labels: types.map(x=>x[0]),
+      datasets:[{label: budgetKey, data: types.map(x=>x[1])}]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{legend:{position:"bottom"}, tooltip:{callbacks:{label:(ctx)=>`${ctx.label}: ${fmtNumber(ctx.raw)}`}}}
+    }
+  });
+
+  // Scatter
+  const points = [];
+  if(weightKey){
+    for(const r of rows){
+      const b = toNumber(r[budgetKey]);
+      const w = toNumber(r[weightKey]);
+      if(b===null || w===null) continue;
+      points.push({x:w, y:b});
+    }
+  }
+  chartScatter = new Chart($("#chartScatter"),{
+    type:"scatter",
+    data:{datasets:[{label: weightKey ? `بودجه vs ${weightKey}` : "بودجه", data: points, backgroundColor:'rgba(180,83,9,0.6)'}]},
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:(ctx)=>`وزن: ${fmtNumber(ctx.parsed.x)} | بودجه: ${fmtNumber(ctx.parsed.y)}`}}},
+      scales:{
+        x:{title:{display:true, text: weightKey || "وزن"}, ticks:{callback:(v)=>fmtNumber(v)}},
+        y:{title:{display:true, text: budgetKey}, ticks:{callback:(v)=>fmtNumber(v)}}
+      }
+    }
+  });
+
+  setStatus(`داده بارگذاری شد • ستون مبلغ: «${budgetKey}»`, "ok");
+}
+
+/** =========================
+ *  Table
+ *  ========================= */
+function decideColumns(rows){
+  if(!rows.length) return [];
+  const score = new Map();
+  for(const r of rows.slice(0, 80)){
+    for(const k of Object.keys(r)){
+      if(k.startsWith("__")) continue;
+      score.set(k, (score.get(k)||0)+1);
+    }
+  }
+  const preferred = [
+    "__sheet","فصل","ماه","محصول","نوع",
+    "تارگت ماه","تارگت\nکارتنی","تارگت\nوزنی KG",
+    "ق مصرف کننده (ریال)","ق تولید کننده (ریال)","مبلغ (براساس ق ت)",
+    "تناژ KG"
+  ];
+  const keys = Array.from(score.entries()).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const finalCols = ["__sheet"];
+  const addIf = (k)=>{ if(k && !finalCols.includes(k) && keys.includes(k)) finalCols.push(k); };
+
+  preferred.forEach(addIf);
+  keys.forEach(k=>addIf(k));
+  return finalCols;
+}
+
+function renderTable(){
+  const rows = FILTERED.length ? FILTERED : RAW;
+  if(!rows.length){
+    $("#theadRow").innerHTML = "";
+    $("#tbody").innerHTML = "";
+    $("#tableMeta").textContent = "—";
+    return;
+  }
+
+  COLS = decideColumns(rows);
+  let view = rows.slice();
+  if(SORT.key){
+    const k = SORT.key;
+    const dir = SORT.dir;
+    view.sort((a,b)=>{
+      const av = a[k], bv = b[k];
+      const an = toNumber(av), bn = toNumber(bv);
+      if(an !== null && bn !== null) return (an-bn)*dir;
+      return normalizeStr(av).localeCompare(normalizeStr(bv),"fa")*dir;
+    });
+  }
+
+  const tr = $("#theadRow");
+  tr.innerHTML = "";
+  for(const c of COLS){
+    const th = document.createElement("th");
+    th.textContent = c === "__sheet" ? "Sheet" : c;
+    th.title = "Click to sort";
+    th.addEventListener("click", ()=>{
+      if(SORT.key === c) SORT.dir *= -1;
+      else { SORT.key = c; SORT.dir = -1; }
+      renderTable();
+    });
+    tr.appendChild(th);
+  }
+
+  const tb = $("#tbody");
+  tb.innerHTML = "";
+  const maxRows = 600; 
+  const sliced = view.slice(0, maxRows);
+
+  for(const r of sliced){
+    const row = document.createElement("tr");
+    for(const c of COLS){
+      const td = document.createElement("td");
+      const val = (c==="__sheet") ? r.__sheet : r[c];
+      const n = toNumber(val);
+      td.textContent = (n !== null) ? fmtNumber(n) : normalizeStr(val) || "—";
+      row.appendChild(td);
+    }
+    tb.appendChild(row);
+  }
+  $("#tableMeta").textContent = `ردیف‌ها: ${fmtNumber(rows.length)} (نمایش: ${fmtNumber(sliced.length)})`;
+}
+
+function renderAll(){
+  buildKPIs();
+  buildCharts();
+  renderTable();
+}
+
+/** =========================
+ *  Load & Processing
+ *  ========================= */
+function rebuildFilterOptions(){
+  if(!RAW.length){
+    ["#fSheet","#fSeason","#fMonth","#fProduct","#fType"].forEach(sel=>$(sel).innerHTML="");
+    return;
+  }
+  fillMultiSelect("#fSheet", uniq(RAW.map(r=>r.__sheet)));
+  fillMultiSelect("#fSeason", sortSeasons(uniq(RAW.map(r=>r.__season).filter(Boolean))));
+  fillMultiSelect("#fMonth", sortPersianMonths(uniq(RAW.map(r=>r.__month).filter(Boolean))));
+  fillMultiSelect("#fProduct", uniq(RAW.map(r=>r.__product).filter(Boolean)));
+  fillMultiSelect("#fType", uniq(RAW.map(r=>r.__type).filter(Boolean)));
+}
+
+async function loadFromArrayBuffer(buf){
+  setStatus("در حال پردازش اکسل…", "warn");
+  try{
+    const wb = XLSX.read(buf, {type:"array"});
+    RAW = workbookToRows(wb);
+    rebuildFilterOptions();
+    FILTERED = [];
+    SORT = {key:null, dir:1};
+    applyFilters();
+    setStatus(`بارگذاری موفق! ${fmtNumber(RAW.length)} رکورد`, "ok");
+  }catch(err){
+    console.error(err);
+    setStatus("خطا در پردازش فایل Excel", "warn");
+  }
+}
+
+function readFile(file){
+  const reader = new FileReader();
+  reader.onload = (e)=> loadFromArrayBuffer(e.target.result);
+  reader.readAsArrayBuffer(file);
+}
+
+// Attempts to load budget.xlsx via fetch
+async function tryLoadLocalBudgetXlsx(){
+  setStatus("در حال جستجوی budget.xlsx…", "neutral");
+  try{
+    // Important: this fails if opened as file:// due to CORS
+    const res = await fetch("budget.xlsx");
+    if(!res.ok) throw new Error("File not found or server error");
+    const buf = await res.arrayBuffer();
+    await loadFromArrayBuffer(buf);
+  }catch(e){
+    console.warn("Auto-load failed:", e);
+    // If we are on file:// protocol, give specific advice
+    if(window.location.protocol === 'file:'){
+      setStatus("خطای امنیتی مرورگر: برای لود خودکار، باید فایل را از طریق Local Server باز کنید (یا فایل را دستی انتخاب کنید).", "warn");
+    } else {
+      setStatus("فایل budget.xlsx پیدا نشد (لطفاً فایل را دستی انتخاب کنید).", "warn");
+    }
+  }
+}
+
+function exportCSV(){
+  const rows = FILTERED.length ? FILTERED : RAW;
+  if(!rows.length) return;
+  const cols = COLS.length ? COLS : decideColumns(rows);
+  const csvLines = [];
+  csvLines.push(cols.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(","));
+  for(const r of rows){
+    const line = cols.map(c=>{
+      const v = (c==="__sheet") ? r.__sheet : r[c];
+      const txt = (v === null || v === undefined) ? "" : String(v);
+      return `"${txt.replace(/"/g,'""')}"`;
+    }).join(",");
+    csvLines.push(line);
+  }
+  const blob = new Blob([csvLines.join("\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "export.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/** =========================
+ *  Events & Init
+ *  ========================= */
+$("#fileInput").addEventListener("change", (e)=>{
+  const f = e.target.files && e.target.files[0];
+  if(f) readFile(f);
+});
+
+["#fSheet","#fSeason","#fMonth","#fProduct","#fType"].forEach(sel=>{
+  $(sel).addEventListener("change", applyFilters);
+});
+$("#fSearch").addEventListener("input", ()=>{
+  window.clearTimeout(window.__t);
+  window.__t = window.setTimeout(applyFilters, 120);
+});
+
+$("#btnReset").addEventListener("click", resetFilters);
+$("#btnExport").addEventListener("click", exportCSV);
+$("#btnClear").addEventListener("click", ()=>{
+  RAW=[]; FILTERED=[]; COLS=[]; destroyCharts();
+  rebuildFilterOptions();
+  renderAll();
+  setStatus("داده پاک شد.", "neutral");
+});
+$("#btnLoadSample").addEventListener("click", tryLoadLocalBudgetXlsx);
+
+document.addEventListener("dragover",(e)=>{e.preventDefault();});
+document.addEventListener("drop",(e)=>{
+  e.preventDefault();
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f) readFile(f);
+});
+
+// Try to auto-load on start
+window.addEventListener("DOMContentLoaded", () => {
+  renderAll(); // render empty state
+  tryLoadLocalBudgetXlsx(); // attempt auto-load
+});
+
+</script>
+</body>
+</html>
